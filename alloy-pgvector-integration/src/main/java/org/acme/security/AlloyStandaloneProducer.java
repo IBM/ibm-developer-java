@@ -23,6 +23,10 @@ public class AlloyStandaloneProducer {
 
     public static final String SECRET_PATH = "jeopardy";
 
+    public AlloyStandaloneProducer() {
+        AlloyNativeLibrary.configure();
+    }
+
     @ConfigProperty(name = "alloy.key")
     String key;
 

@@ -5,8 +5,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import java.util.*;
-
+import java.util.Base64;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
@@ -36,7 +36,7 @@ public class Encrypter {
     }
 
     public float[] generateQueryVector(float[] embeddingQuery) throws ExecutionException, InterruptedException {
-        PlaintextVector pv = new PlaintextVector(getFloats(embeddingQuery),
+        PlaintextVector pv = new PlaintextVector(embeddingQuery,
                 new SecretPath(AlloyStandaloneProducer.SECRET_PATH),
                 new DerivationPath(DERIVATION_PATH));
         Map<VectorId, PlaintextVector> vectors = Map.of(new VectorId("vec-1"), pv);
@@ -48,39 +48,17 @@ public class Encrypter {
         EncryptedVector encryptedVector = generateVectorQueryResult.value()
                 .get(new VectorId("vec-1")).getFirst();
 
-        return getEncryptedVectorArray(encryptedVector.encryptedVector());
+        return encryptedVector.encryptedVector();
 
     }
 
     public float[] vector(float[] vector) throws ExecutionException, InterruptedException {
 
-        List<Float> encryptVector = getFloats(vector);
-
-        PlaintextVector pv = new PlaintextVector(encryptVector,
+        PlaintextVector pv = new PlaintextVector(vector,
                 new SecretPath(AlloyStandaloneProducer.SECRET_PATH),
                 new DerivationPath(DERIVATION_PATH));
 
-        List<Float> encryptedVector = sdk.vector().encrypt(pv, alloyMetadata).get().encryptedVector();
-
-        return getEncryptedVectorArray(encryptedVector);
-    }
-
-    private static float[] getEncryptedVectorArray(List<Float> encryptedVector) {
-        float[] encryptedVectorArray = new float[encryptedVector.size()];
-
-        for (int i = 0; i < encryptedVector.size(); i++) {
-            encryptedVectorArray[i] = encryptedVector.get(i);
-        }
-        return encryptedVectorArray;
-    }
-
-    private static List<Float> getFloats(float[] vector) {
-        List<Float> encryptVector = new ArrayList<>(vector.length);
-
-        for(float v : vector) {
-            encryptVector.add(v);
-        }
-        return encryptVector;
+        return sdk.vector().encrypt(pv, alloyMetadata).get().encryptedVector();
     }
 
 }
