@@ -6,6 +6,9 @@
     ":semanticCommits"
   ],
   "labels": ["dependencies"],
+  "dependencyDashboard": {
+    "autoclose": true
+  },
   "schedule": ["before 6am on monday"],
   "timezone": "Europe/Berlin",
   "prConcurrentLimit": 5,

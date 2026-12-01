@@ -139,7 +139,7 @@ Points the Ollama integration at the **IBM Granite 4 3B** model, with a 60-secon
 
 ### `PoemsTest.java` — test
 
-A single `@QuarkusTest` that hits `GET /poems` and verifies it returns `200 OK` with body `"hello"`. It only tests the non-AI endpoint. This means Ollama does not need to be running during tests.
+A single `@QuarkusTest` calls `GET /poems` and verifies it returns `200 OK` with the body `"hello"`. This endpoint returns the greeting without calling the model.
 
 ---
 
@@ -150,9 +150,9 @@ A single `@QuarkusTest` that hits `GET /poems` and verifies it returns `200 OK` 
 | `quarkus-langchain4j-ollama` | Connects LangChain4j to a locally running Ollama server |
 | `quarkus-arc` | Quarkus Contexts and Dependency Injection (CDI) container (enables `@Inject`) |
 | `quarkus-rest` | JAX-RS REST support |
-| `quarkus-junit5` + `rest-assured` | Testing |
+| `quarkus-junit` + `rest-assured` | Testing |
 
-The project targets **Java 21** and uses **Quarkus 3.22.3**.
+The project targets **Java 21**. Its [Maven build](pom.xml) declares the Quarkus and Quarkus LangChain4j versions.
 
 ---
 

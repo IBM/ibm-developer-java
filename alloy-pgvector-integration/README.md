@@ -2,7 +2,7 @@
 
 ## Dependency licensing
 
-This repository contains Apache-2.0-licensed example source code. This example depends on IronCore Alloy (`ironcore-alloy-java` version `0.13.0`), which is separately licensed under **AGPL-3.0-or-later**. The repository's Apache license does not apply to Alloy.
+This repository contains Apache-2.0-licensed example source code. This example depends on IronCore Alloy (`ironcore-alloy-java`), which is separately licensed under **AGPL-3.0-or-later**. The repository's Apache license does not apply to Alloy.
 
 Distributing or hosting an application incorporating Alloy may require compliance with AGPL obligations for the combined application. IronCore also offers commercial licensing. See [IronCore's licensing options](https://github.com/IronCoreLabs/ironcore-alloy#license) before reusing this integration in another application.
 
@@ -11,6 +11,8 @@ This project uses Quarkus, the Supersonic Subatomic Java Framework.
 If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
 
 ## Running the application in dev mode
+
+Use JDK 25 to build and run this sample. Alloy uses the Java Foreign Function and Memory API to call its native library.
 
 You can run your application in dev mode that enables live coding using:
 
@@ -31,7 +33,7 @@ The application can be packaged using:
 It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
 Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+The application is now runnable using `java --enable-native-access=ALL-UNNAMED -jar target/quarkus-app/quarkus-run.jar`.
 
 If you want to build an _über-jar_, execute the following command:
 
@@ -39,7 +41,7 @@ If you want to build an _über-jar_, execute the following command:
 ./mvnw package -Dquarkus.package.jar.type=uber-jar
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+The application, packaged as an _über-jar_, is now runnable using `java --enable-native-access=ALL-UNNAMED -jar target/*-runner.jar`.
 
 ## Creating a native executable
 

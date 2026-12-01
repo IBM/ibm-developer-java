@@ -1,14 +1,15 @@
 package org.acme;
 
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 import java.net.URI;
 
@@ -21,6 +22,9 @@ public class QuestionsParser {
     @Inject
     Logger logger;
 
+    @Inject
+    ObjectMapper objectMapper;
+
     @ConfigProperty(name = "questions.number", defaultValue = "100")
     int numberOfQuestions;
 
@@ -32,8 +36,8 @@ public class QuestionsParser {
 
         logger.infof("Starting importing questions from %s", questionsUri);
 
-        JsonFactory factory = new JsonFactory();
-        try (JsonParser parser = factory.createParser(questionsUri.toURL().openStream())) {
+        try (InputStream input = questionsUri.toURL().openStream();
+             JsonParser parser = objectMapper.createParser(input)) {
 
             // Expect START_ARRAY
             if (parser.nextToken() != JsonToken.START_ARRAY) {
