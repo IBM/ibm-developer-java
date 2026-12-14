@@ -14,6 +14,8 @@ If you want to learn more about Quarkus, please visit its website: <https://quar
 
 Use JDK 25 to build and run this sample. Alloy uses the Java Foreign Function and Memory API to call its native library.
 
+Start Docker or Podman before running the tests or starting dev mode. Quarkus Dev Services starts PostgreSQL 16 with pgvector and runs `initdb.sql`.
+
 You can run your application in dev mode that enables live coding using:
 
 ```shell script
