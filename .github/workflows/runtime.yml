@@ -27,7 +27,12 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s .github/tests -v
       - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/renovate_repair.py
+      - name: Check Bob compatibility
+        if: steps.select.outputs.check_bob == 'true'
+        uses: ./.github/actions/setup-bob
 
   runtime:
     needs: select

@@ -20,7 +20,32 @@
       "concurrentRequestLimit": 2
     }
   ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/actions/setup-bob/action\\.yml$/"],
+      "matchStrings": ["BOB_VERSION: '(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)'"],
+      "depNameTemplate": "@ibm/bob",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "npm"
+    }
+  ],
   "packageRules": [
+    {
+      "description": "Auto-merge pinned setup-node minor and patch updates after the Bob check",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/actions/setup-bob/action.yml"],
+      "matchPackageNames": ["actions/setup-node"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchJsonata": ["$exists(currentDigest) and $length(currentDigest) = 40"],
+      "pinDigests": true,
+      "branchTopic": "setup-node",
+      "schedule": ["at any time"],
+      "rebaseWhen": "behind-base-branch",
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "automerge": true
+    },
     {
       "description": "Group Quarkus platform and extension updates per sample project",
       "matchManagers": ["maven"],

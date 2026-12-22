@@ -10,6 +10,9 @@ from urllib.parse import urlencode
 
 REPOSITORY = "IBM/ibm-developer-java"
 BRANCH = "renovate/ubi-rebuilds"
+NODE_BRANCH = "renovate/setup-node"
+BOB_ACTION = ".github/actions/setup-bob/action.yml"
+NODE_PIN = re.compile(rb"^    - uses: actions/setup-node@([0-9a-f]{40}) # v(\d+\.\d+\.\d+)$", re.M)
 ATTEMPT = "bob-attempted"
 JAVA = {"alloy-pgvector-integration": "25", "regulatory-change-assistant": "21"}
 IMAGES = {
@@ -57,28 +60,52 @@ def allowed_update_files(base, head):
     return paths
 
 
-def check_pr(pr):
+def check_pr(pr, branch=BRANCH):
     if (pr["state"] != "open" or pr["user"]["id"] != 29139614 or pr["user"]["login"] != "renovate[bot]"
             or any(pr[side]["repo"]["full_name"] != REPOSITORY for side in ("base", "head"))
-            or pr["base"]["ref"] != "main" or pr["head"]["ref"] != BRANCH):
-        raise ValueError("Expected an open upstream Renovate UBI PR.")
+            or pr["base"]["ref"] != "main" or pr["head"]["ref"] != branch):
+        raise ValueError("Expected an open upstream Renovate PR on the designated branch.")
 
 
-def select_images(event, revision):
+def check_node_pin(base, head):
+    """Only allow the setup-node pin and its version comment to advance together."""
+    if git("diff", "--name-status", "--no-renames", base, head) != f"M\t{BOB_ACTION}\n".encode():
+        raise ValueError("Expected only the Bob setup action to change.")
+    if git("diff", "--summary", base, head):
+        raise ValueError("Unexpected action file mode change.")
+    before, after = (git("show", f"{rev}:{BOB_ACTION}") for rev in (base, head))
+    (old,), (new,) = NODE_PIN.findall(before), NODE_PIN.findall(after)
+    previous, current = (tuple(map(int, tag.split(b"."))) for _, tag in (old, new))
+    if (previous[0] != current[0] or previous >= current or old[0] == new[0]
+            or NODE_PIN.sub(b"PIN", before) != NODE_PIN.sub(b"PIN", after)):
+        raise ValueError("Only a setup-node minor or patch update is eligible.")
+    tag = "v" + new[1].decode()
+    release = api(f"repos/actions/setup-node/commits/{tag}")
+    if release["sha"] != new[0].decode():
+        raise ValueError(f"Pin does not match actions/setup-node {tag}.")
+
+
+def select_checks(event, revision):
+    """Return the affected images and whether the Bob CLI must be checked."""
     pr = event.get("pull_request")
     if pr and pr["head"]["ref"] == BRANCH:
         check_pr(pr)
-        return allowed_update_files(pr["base"]["sha"], pr["head"]["sha"])
+        return allowed_update_files(pr["base"]["sha"], pr["head"]["sha"]), False
+    if pr and pr["head"]["ref"] == NODE_BRANCH:
+        check_pr(pr, NODE_BRANCH)
+        check_node_pin(pr["base"]["sha"], pr["head"]["sha"])
+        return list(IMAGES), True
     base = pr["base"]["sha"] if pr else event.get("before") or event.get("merge_group", {}).get("base_sha")
     if not base or base == "0" * 40:
-        return list(IMAGES)  # Manual baseline.
+        return list(IMAGES), True  # Manual baseline.
     changed = set(git("diff", "--name-only", "--no-renames", "-z", base, revision).decode().split("\0"))
-    if any(p.startswith((".github/scripts/", ".github/workflows/")) or p == "renovate.json" for p in changed):
-        return list(IMAGES)
+    if any(p.startswith((".github/actions/", ".github/scripts/", ".github/workflows/"))
+           or p == "renovate.json" for p in changed):
+        return list(IMAGES), True
     # A Dockerfile edit needs just that format. Application changes affect every format in its sample.
     return [p for p, item in IMAGES.items() if p in changed or any(
         name.startswith(item["project"] + "/") and "/src/main/docker/" not in name
-        and not name.endswith(".md") for name in changed)]
+        and not name.endswith(".md") for name in changed)], False
 
 
 def load_update():
@@ -135,4 +162,6 @@ def candidate_tree(head, paths, data):
 
 if __name__ == "__main__":
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    output("images", matrix(select_images(event, os.environ["GITHUB_SHA"])))
+    images, check_bob = select_checks(event, os.environ["GITHUB_SHA"])
+    output("images", matrix(images))
+    output("check_bob", json.dumps(check_bob))
