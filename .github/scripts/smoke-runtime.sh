@@ -101,6 +101,8 @@ done
 
 if [[ $project == alloy-pgvector-integration ]]; then
     jq -e '. == [{"round":"CI","question":"Which planet is closest to the Sun?"}]' "$scratch/response.json"
+    # Verify the stored round differs from the plaintext returned by the endpoint.
+    "${psql[@]}" -Atc "SELECT count(*) FROM question WHERE round <> 'CI' AND vector_dims(embedding) = 384" | grep -qx 1
 else
     jq -e '.answer == "Please provide a question about regulatory changes."' "$scratch/response.json"
     curl --fail --show-error --silent --max-time 35 "$address/copilot?q=What%20changed%3F" \

@@ -1,0 +1,55 @@
+{
+  "reflection": [
+    {"type": "com.ironcorelabs.ironcore_alloy_java.UniffiAsyncHelpers", "methods": [{"name": "continuationCallback", "parameterTypes": ["long", "byte"]}, {"name": "foreignFutureDroppedCallback", "parameterTypes": ["long"]}]},
+    {"type": "com.ironcorelabs.ironcore_alloy_java.UniffiBackpressureCleaner$CleanableRef", "fields": [{"name": "action"}]},
+    {"type": "com.ironcorelabs.ironcore_alloy_java.UniffiCallbackInterfaceClone$Fn", "methods": [{"name": "callback", "parameterTypes": ["long"]}]},
+    {"type": "com.ironcorelabs.ironcore_alloy_java.UniffiCallbackInterfaceFree$Fn", "methods": [{"name": "callback", "parameterTypes": ["long"]}]},
+    {"type": "com.ironcorelabs.ironcore_alloy_java.UniffiCallbackInterfaceHttpClientMethod0$Fn", "methods": [{"name": "callback", "parameterTypes": ["long", "java.lang.foreign.MemorySegment", "java.lang.foreign.MemorySegment", "java.lang.foreign.MemorySegment", "java.lang.foreign.MemorySegment", "long", "java.lang.foreign.MemorySegment"]}]}
+  ],
+  "foreign": {
+    "directUpcalls": [
+      {"class": "com.ironcorelabs.ironcore_alloy_java.UniffiAsyncHelpers", "method": "continuationCallback", "returnType": "void", "parameterTypes": ["jlong", "jbyte"]},
+      {"class": "com.ironcorelabs.ironcore_alloy_java.UniffiAsyncHelpers", "method": "foreignFutureDroppedCallback", "returnType": "void", "parameterTypes": ["jlong"]}
+    ],
+    "upcalls": [
+      {"returnType": "jlong", "parameterTypes": ["jlong"]},
+      {"returnType": "void", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "void*", "jlong", "void*"]},
+      {"returnType": "void", "parameterTypes": ["jlong"]}
+    ],
+    "downcalls": [
+      {"returnType": "void", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "jint", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "struct(jlong,jlong,void*)", "parameterTypes": ["struct(jint,padding(4),void*)", "void*"]},
+      {"returnType": "struct(jlong,jlong,void*)", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["struct(jlong,jlong,void*)", "void*"]},
+      {"returnType": "jshort", "parameterTypes": []},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "jlong"]},
+      {"returnType": "jfloat", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jint", "jlong", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "jlong", "struct(jlong,jlong,void*)"]},
+      {"returnType": "jshort", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)"]},
+      {"returnType": "void", "parameterTypes": ["struct(jlong,jlong,void*)", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "jint", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "jlong"]},
+      {"returnType": "jlong", "parameterTypes": ["struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "jlong", "jbyte", "jbyte", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "void", "parameterTypes": ["jlong", "void*", "jlong"]},
+      {"returnType": "jdouble", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "struct(jlong,jlong,void*)", "parameterTypes": ["jlong", "jint", "void*"]},
+      {"returnType": "void", "parameterTypes": ["jlong"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "jlong"]},
+      {"returnType": "jlong", "parameterTypes": ["struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "void*"]},
+      {"returnType": "struct(jlong,jlong,void*)", "parameterTypes": ["struct(jlong,jlong,void*)", "jlong", "void*"]},
+      {"returnType": "jbyte", "parameterTypes": ["jlong", "void*"]},
+      {"returnType": "void", "parameterTypes": ["void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "void*"]},
+      {"returnType": "jlong", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)", "struct(jlong,jlong,void*)"]},
+      {"returnType": "struct(jlong,jlong,void*)", "parameterTypes": ["jlong", "struct(jlong,jlong,void*)", "void*"]},
+      {"returnType": "jint", "parameterTypes": []},
+      {"returnType": "jlong", "parameterTypes": ["jfloat", "jlong", "void*"]}
+    ]
+  }
+}
