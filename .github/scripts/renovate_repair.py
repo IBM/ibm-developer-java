@@ -15,8 +15,6 @@ JAVA = {"alloy-pgvector-integration": "25", "regulatory-change-assistant": "21"}
 IMAGES = {
     f"{project}/src/main/docker/Dockerfile.{kind}": {"project": project, "kind": kind, "java": java}
     for project, java in JAVA.items() for kind in ("jvm", "legacy-jar", "native")
-    # Alloy's native executable still needs GraalVM foreign-call registrations.
-    if kind != "native" or project == "regulatory-change-assistant"
 }
 FROM = re.compile(rb"^FROM registry\.access\.redhat\.com/ubi9/([\w-]+):(\d+\.\d+)-(\d+)$", re.M)
 

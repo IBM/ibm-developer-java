@@ -69,18 +69,30 @@ class RepairPolicyTest(unittest.TestCase):
         policy.git("commit", "-qm", msg)
         return policy.git("rev-parse", "HEAD").decode().strip()
 
-    def test_select_one_or_all_five(self):
+    def test_select_one_or_all_six(self):
         self.assertEqual(policy.select_images({"pull_request": self.pr}, self.head), [NATIVE])
         for path in policy.IMAGES:
             p = Path(path)
             p.write_text(p.read_text().replace(OLD, NEW).replace("1.24-9", "1.24-10"))
         self.assertCountEqual(policy.allowed_update_files(self.base, self.commit("group")), policy.IMAGES)
-        self.assertEqual(len(json.loads(policy.matrix(policy.IMAGES))), 5)
+        self.assertEqual(len(json.loads(policy.matrix(policy.IMAGES))), 6)
 
-    def test_unverified_alloy_native_image_cannot_join_the_group(self):
-        path = Path("alloy-pgvector-integration/src/main/docker/Dockerfile.native")
+    def test_alloy_native_rebuild_selects_only_java_25_native(self):
+        path = "alloy-pgvector-integration/src/main/docker/Dockerfile.native"
+        Path(path).write_text(dockerfile())
+        head = self.commit("Alloy native rebuild")
+        self.pr["base"]["sha"] = self.head
+        self.pr["head"]["sha"] = head
+        paths = policy.select_images({"pull_request": self.pr}, head)
+        self.assertEqual(paths, [path])
+        self.assertEqual(json.loads(policy.matrix(paths)), [
+            {"project": "alloy-pgvector-integration", "kind": "native", "java": "25"}
+        ])
+
+    def test_native_micro_image_cannot_join_the_group(self):
+        path = Path("alloy-pgvector-integration/src/main/docker/Dockerfile.native-micro")
         path.write_text(dockerfile(OLD))
-        base = self.commit("manual native image")
+        base = self.commit("manual micro image")
         path.write_text(dockerfile())
         with self.assertRaises(ValueError):
             policy.allowed_update_files(base, self.commit("unsupported rebuild"))

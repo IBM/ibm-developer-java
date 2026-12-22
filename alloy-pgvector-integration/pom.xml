@@ -173,7 +173,8 @@
                 <quarkus.package.jar.enabled>false</quarkus.package.jar.enabled>
                 <skipITs>false</skipITs>
                 <quarkus.native.enabled>true</quarkus.native.enabled>
-                <quarkus.native.builder-image>quay.io/quarkus/ubi9-quarkus-mandrel-builder-image:jdk-25</quarkus.native.builder-image>
+                <!-- GraalVM 25i includes the Linux ARM64 foreign callback fix (oracle/graal@328f7f9). -->
+                <quarkus.native.builder-image>quay.io/quarkus/ubi9-quarkus-graalvmce-builder-image:jdk-25</quarkus.native.builder-image>
             </properties>
         </profile>
     </profiles>
