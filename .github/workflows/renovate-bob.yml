@@ -1,0 +1,153 @@
+name: Test a Renovate repair with Bob
+
+on:
+  workflow_run:
+    workflows: [Runtime images]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bob-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  propose:
+    if: >-
+      vars.ENABLE_RENOVATE_BOB == 'true' &&
+      github.repository == 'IBM/ibm-developer-java' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.path == '.github/workflows/runtime.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'renovate/ubi-rebuilds' &&
+      github.event.workflow_run.pull_requests[0].number
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: renovate-bob
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
+    outputs:
+      images: ${{ steps.inspect.outputs.images }}
+      tree: ${{ steps.bob.outputs.tree }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }} # Trusted default branch for workflow_run
+          persist-credentials: false
+      - name: Check the current failure and mark the PR once
+        id: inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/bob-repair-context.py prepare
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        if: steps.inspect.outputs.ready == 'true'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install Bob Shell
+        if: steps.inspect.outputs.ready == 'true'
+        run: npm install --global --omit=optional --ignore-scripts @ibm/bob@2.2.0
+      - name: Request one Dockerfile repair
+        id: bob
+        if: steps.inspect.outputs.ready == 'true'
+        env:
+          BOB_API_KEY: ${{ secrets.BOB_API_KEY }}
+          BOB_TEAM_ID: ${{ vars.BOB_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          : "${BOB_API_KEY:?Missing BOB_API_KEY in renovate-bob}"
+          cd "$(mktemp -d)"
+          args=(--mode ask --format json --accept-license --trust --max-cost 0.50 --max-turns 3
+                --disable-mcp --disable-subagents --disable-tool-groups 'read,edit,execute,browser,mcp,skill,todo,subagent,mode')
+          if [[ -n "$BOB_TEAM_ID" ]]; then args+=(--team-id "$BOB_TEAM_ID"); fi
+          bob run "${args[@]}" < "$RUNNER_TEMP/prompt.txt" > "$RUNNER_TEMP/result.json" 2> bob.stderr
+          cd "$GITHUB_WORKSPACE"
+          python3 .github/scripts/bob-repair-context.py extract
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.bob.outputs.tree != ''
+        id: upload
+        with:
+          name: candidate-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate.json
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    needs: propose
+    if: needs.propose.outputs.artifact != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.propose.outputs.images) }}
+    steps:
+      # No environment, secrets, cache or write token on the runner executing the candidate.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.propose.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: Check out the validated candidate
+        env:
+          TREE: ${{ needs.propose.outputs.tree }}
+          PYTHONPATH: .github/scripts
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from renovate_repair import IMAGES, candidate_tree, git
+          data = Path(os.environ["RUNNER_TEMP"], "candidate.json").read_bytes()
+          tree = candidate_tree(os.environ["HEAD_SHA"], IMAGES, data)
+          if tree != os.environ["TREE"]:
+              raise SystemExit("Unexpected candidate")
+          git("restore", "--source", tree, "--worktree", "--", ".")
+          PY
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Test the repaired image set
+        env:
+          PROJECT: ${{ matrix.project }}
+          KIND: ${{ matrix.kind }}
+        run: bash .github/scripts/smoke-runtime.sh "$PROJECT" "$KIND"
+
+  publish:
+    needs: [propose, test]
+    if: needs.test.result == 'success' && needs.propose.outputs.tree != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.propose.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: Recheck the failure and open the tested tree as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_TREE: ${{ needs.propose.outputs.tree }}
+        run: python3 .github/scripts/publish-renovate-repair.py "$RUNNER_TEMP/candidate.json"

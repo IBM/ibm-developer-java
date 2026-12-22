@@ -1,0 +1,74 @@
+name: Runtime images
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      images: ${{ steps.select.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s .github/tests -v
+      - id: select
+        run: python3 .github/scripts/renovate_repair.py
+
+  runtime:
+    needs: select
+    if: needs.select.outputs.images != '[]'
+    name: Runtime (${{ matrix.project }}, ${{ matrix.kind }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.images) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Build and smoke-test runtime image
+        env:
+          PROJECT: ${{ matrix.project }}
+          KIND: ${{ matrix.kind }}
+        run: bash .github/scripts/smoke-runtime.sh "$PROJECT" "$KIND"
+
+  gate:
+    name: Runtime gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [select, runtime]
+    if: always()
+    steps:
+      - name: Require every selected image
+        env:
+          SELECT: ${{ needs.select.result }}
+          IMAGES: ${{ needs.select.outputs.images }}
+          RESULT: ${{ needs.runtime.result }}
+        run: |
+          test "$SELECT" = success
+          if [[ "$IMAGES" == '[]' ]]; then
+            test "$RESULT" = skipped
+          else
+            test -n "$IMAGES" && test "$RESULT" = success
+          fi

@@ -6,6 +6,7 @@
     ":semanticCommits"
   ],
   "labels": ["dependencies"],
+  "automerge": false,
   "dependencyDashboard": {
     "autoclose": true
   },
@@ -37,6 +38,32 @@
       "matchManagers": ["dockerfile"],
       "matchFileNames": ["**/src/main/docker/**"],
       "groupName": "docker-{{packageFileDir}}"
+    },
+    {
+      "description": "Separate Red Hat build numbers from changes to the release stream",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["registry.access.redhat.com/ubi9/{ubi-minimal,openjdk-21,openjdk-25}"],
+      "versioning": "redhat",
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Test same-stream Red Hat rebuilds together as soon as Renovate finds them",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["registry.access.redhat.com/ubi9/{ubi-minimal,openjdk-21,openjdk-25}"],
+      "matchFileNames": [
+        "alloy-pgvector-integration/src/main/docker/Dockerfile.{jvm,legacy-jar}",
+        "regulatory-change-assistant/src/main/docker/Dockerfile.{native,jvm,legacy-jar}"
+      ],
+      "matchCurrentValue": "/^[0-9]+\\.[0-9]+-[0-9]+$/",
+      "matchNewValue": "/^[0-9]+\\.[0-9]+-[0-9]+$/",
+      "matchUpdateTypes": ["patch"],
+      "groupName": "ubi-rebuilds",
+      "group": { "branchTopic": "ubi-rebuilds" },
+      "schedule": ["at any time"],
+      "rebaseWhen": "behind-base-branch",
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "automerge": false
     },
     {
       "description": "Group Maven wrapper updates across all samples",
