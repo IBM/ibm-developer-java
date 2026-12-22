@@ -63,7 +63,7 @@
       "rebaseWhen": "behind-base-branch",
       "automergeType": "pr",
       "platformAutomerge": true,
-      "automerge": false
+      "automerge": true
     },
     {
       "description": "Group Maven wrapper updates across all samples",
