@@ -51,7 +51,7 @@
       "matchManagers": ["dockerfile"],
       "matchPackageNames": ["registry.access.redhat.com/ubi9/{ubi-minimal,openjdk-21,openjdk-25}"],
       "matchFileNames": [
-        "alloy-pgvector-integration/src/main/docker/Dockerfile.{jvm,legacy-jar}",
+        "alloy-pgvector-integration/src/main/docker/Dockerfile.{native,jvm,legacy-jar}",
         "regulatory-change-assistant/src/main/docker/Dockerfile.{native,jvm,legacy-jar}"
       ],
       "matchCurrentValue": "/^[0-9]+\\.[0-9]+-[0-9]+$/",

@@ -6,10 +6,10 @@ The [Renovate rule](../renovate.json) groups Red Hat rebuilds on `renovate/ubi-r
 
 | Sample | Eligible formats | Smoke check |
 | --- | --- | --- |
-| Alloy, Java 25 | JVM and legacy JAR | Import a local question and verify the encrypted-round search through `/round`. |
+| Alloy, Java 25 | JVM, legacy JAR and native | Import a local question, verify `/round` and check that pgvector stores a 384-dimensional embedding and the round is encrypted. |
 | Regulatory assistant, Java 21 | JVM, legacy JAR and native | Verify the empty question and a chat response through `/copilot` with a local Ollama fixture. |
 
-Both use real pgvector. These checks skip Maven tests, live models and document ingestion. Alloy native needs GraalVM foreign-call registrations before it can join the group. All other updates require review.
+Both use real pgvector. These checks skip Maven tests, live models and document ingestion. See [Alloy's native build notes](../alloy-pgvector-integration/README.md#creating-a-native-executable) when updating its Java bindings. Other updates, including native micro images, require review.
 
 ## Enable in order
 

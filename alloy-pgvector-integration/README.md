@@ -47,6 +47,14 @@ The application, packaged as an _über-jar_, is now runnable using `java --enabl
 
 ## Creating a native executable
 
+The container build uses GraalVM CE for JDK 25. On Linux ARM64, use a builder with the [GraalVM callback fix](https://github.com/oracle/graal/commit/328f7f9de7dca34cb130c63006bdb07868d24de9). The [native image configuration](src/main/resources/META-INF/native-image/org.acme/alloy-pgvector-integration/) delays the Alloy library lookup and callback setup until startup, after the sample extracts the platform library. The reachability metadata registers the foreign calls and callbacks used by the IronCore Alloy 0.16.3 Java bindings.
+
+When upgrading Alloy, use the [GraalVM tracing agent](https://www.graalvm.org/jdk25/reference-manual/native-image/metadata/AutomaticMetadataCollection/) on the JVM while importing questions and querying `/round`. Review the `foreign` entries and Alloy reflection entries against the checked-in metadata. Run the following check from the repository root with Docker and JDK 25.
+
+```shell
+bash .github/scripts/smoke-runtime.sh alloy-pgvector-integration native
+```
+
 You can create a native executable using:
 
 ```shell script
