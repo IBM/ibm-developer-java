@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   select:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       images: ${{ steps.select.outputs.images }}
@@ -38,7 +38,7 @@ jobs:
     needs: select
     if: needs.select.outputs.images != '[]'
     name: Runtime (${{ matrix.project }}, ${{ matrix.kind }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -60,7 +60,7 @@ jobs:
 
   gate:
     name: Runtime gate
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     needs: [select, runtime]
     if: always()
