@@ -70,7 +70,7 @@ class RepairPolicyTest(unittest.TestCase):
         return policy.git("rev-parse", "HEAD").decode().strip()
 
     def test_select_one_or_all_six(self):
-        self.assertEqual(policy.select_images({"pull_request": self.pr}, self.head), [NATIVE])
+        self.assertEqual(policy.select_checks({"pull_request": self.pr}, self.head), ([NATIVE], False))
         for path in policy.IMAGES:
             p = Path(path)
             p.write_text(p.read_text().replace(OLD, NEW).replace("1.24-9", "1.24-10"))
@@ -83,7 +83,8 @@ class RepairPolicyTest(unittest.TestCase):
         head = self.commit("Alloy native rebuild")
         self.pr["base"]["sha"] = self.head
         self.pr["head"]["sha"] = head
-        paths = policy.select_images({"pull_request": self.pr}, head)
+        paths, check_bob = policy.select_checks({"pull_request": self.pr}, head)
+        self.assertFalse(check_bob)
         self.assertEqual(paths, [path])
         self.assertEqual(json.loads(policy.matrix(paths)), [
             {"project": "alloy-pgvector-integration", "kind": "native", "java": "25"}
@@ -98,10 +99,48 @@ class RepairPolicyTest(unittest.TestCase):
             policy.allowed_update_files(base, self.commit("unsupported rebuild"))
 
     def test_manual_baseline_ordinary_pr_and_docs(self):
-        self.assertCountEqual(policy.select_images({}, self.head), policy.IMAGES)
-        self.assertEqual(policy.select_images({"before": self.base}, self.head), [NATIVE])
+        self.assertEqual(policy.select_checks({}, self.head), (list(policy.IMAGES), True))
+        self.assertEqual(policy.select_checks({"before": self.base}, self.head), ([NATIVE], False))
         Path("README.md").write_text("Notes")
-        self.assertEqual(policy.select_images({"before": self.head}, self.commit("docs")), [])
+        self.assertEqual(policy.select_checks({"before": self.head}, self.commit("docs")), ([], False))
+
+    def test_automation_changes_check_bob_and_all_images(self):
+        for path in (policy.BOB_ACTION, ".github/workflows/renovate-bob.yml", ".github/scripts/run-bob.sh",
+                     "renovate.json"):
+            base = policy.git("rev-parse", "HEAD").decode().strip()
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            Path(path).write_text("new config")
+            self.assertEqual(policy.select_checks({"before": base}, self.commit(path)), (list(policy.IMAGES), True))
+
+    def test_setup_node_update_requires_a_verified_same_major_pin_and_no_other_edits(self):
+        action = Path(policy.BOB_ACTION)
+        action.parent.mkdir(parents=True)
+        old = f"    - uses: actions/setup-node@{'a' * 40} # v7.2.0\n"
+        action.write_text(old)
+        base = self.commit("current action")
+        self.pr["base"]["sha"] = base
+        self.pr["head"]["ref"] = policy.NODE_BRANCH
+
+        def select(text):
+            action.write_text(text)
+            head = self.commit("setup-node")
+            self.pr["head"]["sha"] = head
+            return policy.select_checks({"pull_request": self.pr}, head)
+
+        pin = old.replace("a" * 40, "b" * 40)
+        with mock.object(policy, "api", return_value={"sha": "b" * 40}) as lookup:
+            for version in ("7.2.1", "7.3.0"):
+                self.assertEqual(select(pin.replace("7.2.0", version)), (list(policy.IMAGES), True))
+                lookup.assert_called_with(f"repos/actions/setup-node/commits/v{version}")
+            valid = pin.replace("7.2.0", "7.3.1")
+            for invalid in (pin, pin.replace("7.2.0", "8.0.0"), pin.replace("7.2.0", "7.1.0"),
+                            valid.replace("b" * 40, "c" * 40), valid.replace("b" * 40, "v7.3.1"),
+                            valid + "    - run: echo extra\n"):
+                with self.assertRaises(ValueError):
+                    select(invalid)
+            Path("another-file").write_text("unexpected")
+            with self.assertRaises(ValueError):
+                select(valid)
 
     def test_reject_mixed_update_and_changed_mode(self):
         Path(NATIVE).chmod(0o755)

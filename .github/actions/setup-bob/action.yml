@@ -1,0 +1,21 @@
+name: Set up Bob Shell
+description: Install the pinned CLI and check the options used for Renovate repairs
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '26'
+        package-manager-cache: false
+    - name: Install and verify Bob Shell
+      shell: bash
+      env:
+        BOB_VERSION: '2.2.0'
+      run: |
+        set -euo pipefail
+        node --version
+        npm install --global --omit=optional --ignore-scripts "@ibm/bob@$BOB_VERSION"
+        version=$(bob --version)
+        echo "$version"
+        test "${version%%$'\n'*}" = "$BOB_VERSION"
+        bash .github/scripts/run-bob.sh check

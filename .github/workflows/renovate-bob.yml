@@ -49,14 +49,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/bob-repair-context.py prepare
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+      - uses: ./.github/actions/setup-bob
         if: steps.inspect.outputs.ready == 'true'
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Install Bob Shell
-        if: steps.inspect.outputs.ready == 'true'
-        run: npm install --global --omit=optional --ignore-scripts @ibm/bob@2.2.0
       - name: Request one Dockerfile repair
         id: bob
         if: steps.inspect.outputs.ready == 'true'
@@ -65,13 +59,7 @@ jobs:
           BOB_TEAM_ID: ${{ vars.BOB_TEAM_ID }}
         run: |
           set -euo pipefail
-          : "${BOB_API_KEY:?Missing BOB_API_KEY in renovate-bob}"
-          cd "$(mktemp -d)"
-          args=(--mode ask --format json --accept-license --trust --max-cost 0.50 --max-turns 3
-                --disable-mcp --disable-subagents --disable-tool-groups 'read,edit,execute,browser,mcp,skill,todo,subagent,mode')
-          if [[ -n "$BOB_TEAM_ID" ]]; then args+=(--team-id "$BOB_TEAM_ID"); fi
-          bob run "${args[@]}" < "$RUNNER_TEMP/prompt.txt" > "$RUNNER_TEMP/result.json" 2> bob.stderr
-          cd "$GITHUB_WORKSPACE"
+          bash .github/scripts/run-bob.sh repair
           python3 .github/scripts/bob-repair-context.py extract
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.bob.outputs.tree != ''
